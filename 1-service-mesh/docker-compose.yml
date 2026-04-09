@@ -1,0 +1,12 @@
+# Nur fuer lokales Bauen/Testen OHNE Istio (kein mTLS!)
+# Fuer den vollstaendigen Service Mesh: k8s/setup.sh verwenden
+version: '3.8'
+services:
+  order-service:
+    build: ./order-service
+    ports:
+      - "8082:8082"
+  inventory-service:
+    build: ./inventory-service
+    ports:
+      - "8083:8083"

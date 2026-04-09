@@ -1,0 +1,8 @@
+server:
+  port: 8081
+jwt:
+  secret: ${JWT_SECRET:zero-trust-ba-geheimer-schluessel-min-256-bit-lang-fuer-hmac}
+  expiration-ms: 900000
+spring:
+  application:
+    name: auth-service

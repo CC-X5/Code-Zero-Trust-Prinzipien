@@ -1,0 +1,114 @@
+# ============================================================================
+# ISTIO KONFIGURATION - Hier liegt die eigentliche Zero Trust Security
+# ============================================================================
+# 
+# Bei Service Mesh wird Security deklarativ in YAML definiert,
+# NICHT im Java-Code. Das ist der fundamentale Unterschied zu den
+# anderen Architekturansätzen.
+
+---
+# 1. PEER AUTHENTICATION - Erzwingt mTLS zwischen allen Services
+# =============================================================
+# NIST 800-207: "All communication should be secured regardless of network location"
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default-mtls
+  namespace: zero-trust-demo
+spec:
+  mtls:
+    mode: STRICT    # Nur mTLS-Traffic erlaubt, kein Plaintext
+
+---
+# 2. AUTHORIZATION POLICY - Wer darf welchen Service aufrufen?
+# =============================================================
+# NIST 800-207: "Access to resources is determined by dynamic policy"
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: order-service-policy
+  namespace: zero-trust-demo
+spec:
+  selector:
+    matchLabels:
+      app: order-service
+  rules:
+    # Regel 1: API Gateway darf GET/POST auf /api/orders
+    - from:
+        - source:
+            principals: ["cluster.local/ns/zero-trust-demo/sa/api-gateway"]
+      to:
+        - operation:
+            methods: ["GET", "POST"]
+            paths: ["/api/orders*"]
+    # Regel 2: Inventory Service darf nur GET
+    - from:
+        - source:
+            principals: ["cluster.local/ns/zero-trust-demo/sa/inventory-service"]
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/api/orders/*"]
+    # Alles andere: DENY (implizit)
+
+---
+# 3. REQUEST AUTHENTICATION - JWT-Validierung am Mesh-Eingang
+# =============================================================
+apiVersion: security.istio.io/v1beta1
+kind: RequestAuthentication
+metadata:
+  name: jwt-auth
+  namespace: zero-trust-demo
+spec:
+  selector:
+    matchLabels:
+      app: istio-ingressgateway
+  jwtRules:
+    - issuer: "https://auth.zerotrust-demo.de"
+      jwksUri: "https://auth.zerotrust-demo.de/.well-known/jwks.json"
+      forwardOriginalToken: true
+
+---
+# 4. DESTINATION RULE - TLS-Einstellungen pro Service
+# =============================================================
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: order-service-mtls
+  namespace: zero-trust-demo
+spec:
+  host: order-service
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL    # Envoy verwaltet Zertifikate automatisch
+
+---
+# 5. KUBERNETES DEPLOYMENT mit Istio Sidecar Injection
+# =============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: zero-trust-demo
+  labels:
+    app: order-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+      annotations:
+        # Istio injiziert automatisch den Envoy Sidecar
+        sidecar.istio.io/inject: "true"
+    spec:
+      serviceAccountName: order-service   # Identity für mTLS
+      containers:
+        - name: order-service
+          image: zero-trust-demo/order-service:1.0
+          ports:
+            - containerPort: 8080
+          # Kein TLS-Port, kein Keystore - Envoy übernimmt das

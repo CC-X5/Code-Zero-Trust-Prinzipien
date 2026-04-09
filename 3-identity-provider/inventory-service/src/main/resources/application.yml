@@ -1,0 +1,11 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: inventory-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/zero-trust
+          jwk-set-uri: http://keycloak:8080/realms/zero-trust/protocol/openid-connect/certs
