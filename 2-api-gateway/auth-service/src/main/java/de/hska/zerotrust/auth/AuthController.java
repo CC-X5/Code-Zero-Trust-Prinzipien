@@ -48,7 +48,7 @@ public class AuthController {
         // Optional<User> user = userRepository.findByUsername(request.getUsername());
         
         // Beispiel-Validierung (in Produktion: DB-Lookup + Password-Hash-Vergleich)
-        if (!isValidCredentials(request.getUsername(), request.getPassword())) {
+        if (!isValidCredentials(request.username(), request.password())) {
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of(
@@ -58,13 +58,16 @@ public class AuthController {
         }
 
         // JWT erstellen
+        List<String> roles = "admin".equals(request.username())
+                ? List.of("ROLE_USER", "ROLE_ADMIN")
+                : List.of("ROLE_USER");
         String accessToken = generateAccessToken(
-                request.getUsername(),
+                request.username(),
                 "user@example.de",
-                List.of("ROLE_USER")
+                roles
         );
-        
-        String refreshToken = generateRefreshToken(request.getUsername());
+
+        String refreshToken = generateRefreshToken(request.username());
 
         return ResponseEntity.ok(new TokenResponse(
                 accessToken,
@@ -85,7 +88,7 @@ public class AuthController {
             var claims = Jwts.parserBuilder()
                     .setSigningKey(key)
                     .build()
-                    .parseClaimsJws(request.getRefreshToken())
+                    .parseClaimsJws(request.refreshToken())
                     .getBody();
 
             if (!"refresh".equals(claims.get("type"))) {

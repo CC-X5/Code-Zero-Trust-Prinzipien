@@ -3,6 +3,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
 import java.util.*;
 
+@CrossOrigin(origins = "*")
 @RestController @RequestMapping("/api/orders")
 public class OrderController {
     private static final List<Map<String, Object>> ORDERS = List.of(

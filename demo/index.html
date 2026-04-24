@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Zero Trust – Live Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+
+  header { background: #1a1d2e; border-bottom: 2px solid #3b82f6; padding: 18px 32px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
+  header span { font-size: 0.85rem; color: #6b7280; }
+
+  .tabs { display: flex; background: #13151f; border-bottom: 1px solid #2d3148; }
+  .tab { padding: 14px 24px; cursor: pointer; font-size: 0.9rem; color: #9ca3af; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .tab:hover { color: #e0e0e0; background: #1a1d2e; }
+  .tab.active { color: #3b82f6; border-bottom-color: #3b82f6; background: #1a1d2e; }
+
+  .content { display: none; padding: 28px 32px; max-width: 1100px; }
+  .content.active { display: block; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+
+  .card { background: #1a1d2e; border: 1px solid #2d3148; border-radius: 10px; padding: 20px; }
+  .card h3 { font-size: 0.95rem; font-weight: 600; color: #93c5fd; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+  .badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .badge-blue { background: #1e40af; color: #93c5fd; }
+  .badge-green { background: #14532d; color: #86efac; }
+  .badge-red { background: #7f1d1d; color: #fca5a5; }
+  .badge-yellow { background: #78350f; color: #fcd34d; }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border: none; border-radius: 7px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.15s; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-warning { background: #d97706; color: #fff; }
+  .btn-warning:hover { background: #b45309; }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-ghost { background: #2d3148; color: #e0e0e0; }
+  .btn-ghost:hover { background: #374151; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+  input[type=text], input[type=password] { width: 100%; padding: 8px 12px; background: #0f1117; border: 1px solid #374151; border-radius: 6px; color: #e0e0e0; font-size: 0.85rem; margin-bottom: 8px; }
+  input:focus { outline: none; border-color: #3b82f6; }
+
+  .response-box { background: #0f1117; border: 1px solid #2d3148; border-radius: 8px; padding: 14px; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; max-height: 280px; overflow-y: auto; min-height: 60px; }
+  .status-ok { color: #86efac; }
+  .status-err { color: #fca5a5; }
+  .status-warn { color: #fcd34d; }
+
+  .http-status { display: inline-block; padding: 3px 10px; border-radius: 5px; font-weight: 700; font-size: 0.8rem; margin-bottom: 8px; }
+  .s200 { background: #14532d; color: #86efac; }
+  .s401 { background: #7f1d1d; color: #fca5a5; }
+  .s403 { background: #7f1d1d; color: #fca5a5; }
+  .s500 { background: #581c87; color: #e9d5ff; }
+
+  .token-display { font-family: monospace; font-size: 0.72rem; color: #6b7280; background: #0f1117; border: 1px solid #2d3148; border-radius: 6px; padding: 8px 10px; margin: 8px 0; word-break: break-all; max-height: 60px; overflow: hidden; }
+
+  .principle-tag { display: inline-block; background: #1e3a5f; color: #7dd3fc; font-size: 0.7rem; padding: 2px 7px; border-radius: 4px; margin: 2px; }
+
+  .info-box { background: #1e293b; border-left: 3px solid #3b82f6; padding: 12px 16px; border-radius: 0 8px 8px 0; margin-bottom: 16px; font-size: 0.85rem; color: #94a3b8; line-height: 1.6; }
+
+  .risk-bar { height: 8px; background: #2d3148; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .risk-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+
+  .yaml-block { background: #0f1117; border: 1px solid #2d3148; border-radius: 8px; padding: 14px; font-family: monospace; font-size: 0.78rem; color: #a5b4fc; overflow-x: auto; white-space: pre; }
+
+  .label { font-size: 0.78rem; color: #6b7280; margin-bottom: 4px; }
+  .divider { border: none; border-top: 1px solid #2d3148; margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:1.8rem">🛡️</div>
+  <div>
+    <h1>Zero Trust Architektur – Live Demo</h1>
+    <span>Bachelorarbeit · 4 Ansätze · Spring Boot + Docker</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab" onclick="showTab(0)">① Service Mesh</div>
+  <div class="tab active" onclick="showTab(1)">② API Gateway</div>
+  <div class="tab" onclick="showTab(2)">③ Identity Provider</div>
+  <div class="tab" onclick="showTab(3)">④ ZTNA</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- ANSATZ 1: SERVICE MESH                                 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="content" id="tab0">
+  <div class="info-box">
+    <strong>Kernprinzip:</strong> Zero Trust vollständig in der Infrastruktur — kein Security-Code in der Anwendung.
+    Istio injiziert automatisch Sidecar-Proxies in jeden Pod und erzwingt mTLS zwischen allen Services.
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>PeerAuthentication <span class="badge badge-blue">mTLS STRICT</span></h3>
+      <div class="yaml-block">apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: zero-trust-demo
+spec:
+  mtls:
+    mode: STRICT   # Kein unverschlüsselter Traffic!</div>
+      <hr class="divider">
+      <div class="label">NIST-Prinzipien</div>
+      <span class="principle-tag">P1 Alle Ressourcen verifizieren</span>
+      <span class="principle-tag">P2 Least Privilege</span>
+      <span class="principle-tag">P7 Kontinuierliche Überwachung</span>
+    </div>
+    <div class="card">
+      <h3>AuthorizationPolicy <span class="badge badge-green">SPIFFE-Identitäten</span></h3>
+      <div class="yaml-block">apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: order-service-policy
+spec:
+  selector:
+    matchLabels:
+      app: order-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - cluster.local/ns/zero-trust-demo
+          /sa/api-gateway</div>
+      <hr class="divider">
+      <div class="label">Stärke dieses Ansatzes</div>
+      <div style="font-size:0.83rem; color:#94a3b8; margin-top:6px;">
+        Die Anwendung enthält <strong style="color:#86efac;">null Security-Code</strong>.
+        OrderServiceApplication.java hat keinen einzigen Security-Import.
+        Die Infrastruktur übernimmt alles.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- ANSATZ 2: API GATEWAY                                  -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="content active" id="tab1">
+  <div class="info-box">
+    <strong>Kernprinzip:</strong> Zentraler Policy Enforcement Point (PEP). Das Gateway prüft jeden Request —
+    Token vorhanden? Signatur gültig? Nicht abgelaufen? Richtige Rolle? Erst dann wird weitergeleitet.
+    <br><br>Starte zuerst: <code style="color:#93c5fd;">cd 2-api-gateway &amp;&amp; docker compose up -d</code>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>1. Login <span class="badge badge-blue">Auth Service</span></h3>
+      <div class="label">Username</div>
+      <input type="text" id="gw-user" value="admin">
+      <div class="label">Password</div>
+      <input type="password" id="gw-pass" value="password">
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="gwLogin()">🔑 Login (admin)</button>
+        <button class="btn btn-ghost" onclick="gwLoginUser()">👤 Login (user1)</button>
+      </div>
+      <div class="label">Token (JWT, 15 Min Lifetime)</div>
+      <div class="token-display" id="gw-token-display">— noch kein Token —</div>
+      <div id="gw-login-res" class="response-box" style="min-height:40px;"></div>
+    </div>
+    <div class="card">
+      <h3>2. Requests testen</h3>
+      <div class="btn-group">
+        <button class="btn btn-danger" onclick="gwNoToken()">🚫 Ohne Token</button>
+      </div>
+      <div id="gw-no-token-res" class="response-box"></div>
+      <hr class="divider">
+      <div class="btn-group">
+        <button class="btn btn-success" onclick="gwOrders()">📦 GET /api/orders</button>
+        <button class="btn btn-warning" onclick="gwInventory()">🏭 GET /api/inventory (ADMIN)</button>
+      </div>
+      <div id="gw-res" class="response-box"></div>
+      <hr class="divider">
+      <div class="label">NIST-Prinzipien</div>
+      <span class="principle-tag">P3 Kontinuierliche Verifikation</span>
+      <span class="principle-tag">P5 Audit Logging</span>
+      <span class="principle-tag">P6 Least Privilege</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- ANSATZ 3: IDENTITY PROVIDER                            -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="content" id="tab2">
+  <div class="info-box">
+    <strong>Kernprinzip:</strong> Dezentrale Token-Validierung. Kein zentrales Gateway.
+    Jeder Service validiert den Token selbst gegen den Keycloak JWKS-Endpoint.
+    Kein Single Point of Failure. Standard-Protokolle (OAuth2 / OIDC).
+    <br><br>Starte zuerst: <code style="color:#93c5fd;">cd 3-identity-provider &amp;&amp; docker compose up -d</code>
+    &nbsp;· Keycloak Admin UI: <a href="http://localhost:8080" target="_blank" style="color:#93c5fd;">localhost:8080</a> (admin/admin)
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>1. Token von Keycloak holen <span class="badge badge-blue">OAuth2</span></h3>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="idpLogin('admin')">🔑 Login als admin</button>
+        <button class="btn btn-ghost" onclick="idpLogin('user1')">👤 Login als user1</button>
+      </div>
+      <div class="label">Aktueller Token (Keycloak JWT, RSA-signiert)</div>
+      <div class="token-display" id="idp-token-display">— noch kein Token —</div>
+      <div id="idp-login-res" class="response-box" style="min-height:40px;"></div>
+    </div>
+    <div class="card">
+      <h3>2. Services direkt ansprechen <span class="badge badge-yellow">Dezentral</span></h3>
+      <div class="btn-group">
+        <button class="btn btn-success" onclick="idpOrders()">📦 Order-Service :8082</button>
+        <button class="btn btn-warning" onclick="idpInventory()">🏭 Inventory-Service :8083</button>
+      </div>
+      <div id="idp-res" class="response-box"></div>
+      <hr class="divider">
+      <div style="font-size:0.82rem; color:#94a3b8;">
+        <strong style="color:#fcd34d;">Pointe:</strong> Kein Gateway dazwischen. Jeder Service hat
+        eigene <code>SecurityFilterChain</code> + validiert Keycloak-Token eigenständig über JWKS.
+        user1 hat keine ADMIN-Rolle → 403 auf Inventory.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- ANSATZ 4: ZTNA                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="content" id="tab3">
+  <div class="info-box">
+    <strong>Kernprinzip:</strong> Zugriff ist nicht binär (ja/nein) — sondern kontextabhängig.
+    Die Policy Engine berechnet einen Risk Score 0–100 basierend auf Gerät, Netzwerk und Zeitpunkt.
+    <br><br>Starte zuerst: <code style="color:#93c5fd;">cd 4-ztna &amp;&amp; docker compose up -d</code>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>Risk Score Szenarien</h3>
+      <div class="btn-group">
+        <button class="btn btn-success" onclick="ztnaTest({})">✅ Normaler Zugriff</button>
+        <button class="btn btn-warning" onclick="ztnaTest({'X-Device-Managed':'false'})">⚠️ Unmanaged Device</button>
+        <button class="btn btn-danger" onclick="ztnaTest({'X-Geo-Country':'XX'})">🚫 Blockiertes Land</button>
+        <button class="btn btn-warning" onclick="ztnaTest({'X-Device-Managed':'false','X-Network-Type':'public'})">📡 Externes Netz</button>
+      </div>
+      <div class="label">Risk Score</div>
+      <div class="risk-bar"><div class="risk-fill" id="risk-fill" style="width:0%; background:#16a34a;"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#6b7280; margin-bottom:12px;">
+        <span>0 – ALLOW</span><span>40 – RESTRICTED</span><span>70 – MFA</span><span>100</span>
+      </div>
+      <div id="ztna-res" class="response-box"></div>
+    </div>
+    <div class="card">
+      <h3>Score-Faktoren</h3>
+      <table style="width:100%; font-size:0.82rem; border-collapse:collapse;">
+        <tr style="color:#6b7280;"><th style="text-align:left; padding:4px 0;">Faktor</th><th style="text-align:right;">Punkte</th></tr>
+        <tr><td style="padding:5px 0; border-top:1px solid #2d3148;">Unbekanntes Gerät</td><td style="text-align:right; color:#fca5a5;">+25</td></tr>
+        <tr><td style="padding:5px 0; border-top:1px solid #2d3148;">Keine Device-ID</td><td style="text-align:right; color:#fca5a5;">+15</td></tr>
+        <tr><td style="padding:5px 0; border-top:1px solid #2d3148;">Externes Netzwerk</td><td style="text-align:right; color:#fcd34d;">+20</td></tr>
+        <tr><td style="padding:5px 0; border-top:1px solid #2d3148;">Blockiertes Land (XX/YY)</td><td style="text-align:right; color:#fca5a5;">+40 → DENY</td></tr>
+        <tr><td style="padding:5px 0; border-top:1px solid #2d3148;">Außerhalb Geschäftszeiten</td><td style="text-align:right; color:#fcd34d;">+10</td></tr>
+        <tr><td style="padding:5px 0; border-top:1px solid #2d3148;">Wochenende</td><td style="text-align:right; color:#fcd34d;">+5</td></tr>
+        <tr style="font-weight:700;"><td style="padding:8px 0; border-top:1px solid #4b5563;">Score ≥ 70</td><td style="text-align:right; color:#fcd34d;">→ MFA erforderlich</td></tr>
+      </table>
+      <hr class="divider">
+      <div class="label">NIST-Prinzipien</div>
+      <span class="principle-tag">P4 Kontinuierliche Bewertung</span>
+      <span class="principle-tag">P6 Dynamische Policies</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ───────────────────────────────────────────────────────────
+let gwToken = null;
+let idpToken = null;
+
+// ── Tab Navigation ──────────────────────────────────────────────────
+function showTab(i) {
+  document.querySelectorAll('.tab').forEach((t, idx) => t.classList.toggle('active', idx === i));
+  document.querySelectorAll('.content').forEach((c, idx) => c.classList.toggle('active', idx === i));
+}
+
+// ── Helper ──────────────────────────────────────────────────────────
+function statusClass(code) {
+  if (code >= 200 && code < 300) return 's200';
+  if (code === 401) return 's401';
+  if (code === 403) return 's403';
+  return 's500';
+}
+
+function renderResponse(elId, code, data) {
+  const el = document.getElementById(elId);
+  const statusEl = `<div class="http-status ${statusClass(code)}">HTTP ${code}</div>`;
+  const json = JSON.stringify(data, null, 2);
+  let colorClass = code < 300 ? 'status-ok' : 'status-err';
+  el.innerHTML = statusEl + `<span class="${colorClass}">${escHtml(json)}</span>`;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function apiFetch(url, options = {}) {
+  try {
+    const res = await fetch(url, options);
+    let data;
+    try { data = await res.json(); } catch { data = { raw: await res.text() }; }
+    return { status: res.status, data };
+  } catch (e) {
+    return { status: 0, data: { error: 'Verbindung fehlgeschlagen. Service läuft?', detail: e.message } };
+  }
+}
+
+// ── ANSATZ 2: API GATEWAY ───────────────────────────────────────────
+async function gwLogin() {
+  const user = document.getElementById('gw-user').value;
+  const pass = document.getElementById('gw-pass').value;
+  const { status, data } = await apiFetch('http://localhost:8080/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: user, password: pass })
+  });
+  renderResponse('gw-login-res', status, data);
+  if (data.accessToken) {
+    gwToken = data.accessToken;
+    document.getElementById('gw-token-display').textContent = gwToken;
+  }
+}
+
+async function gwLoginUser() {
+  document.getElementById('gw-user').value = 'user1';
+  document.getElementById('gw-pass').value = 'password';
+  await gwLogin();
+}
+
+async function gwNoToken() {
+  const { status, data } = await apiFetch('http://localhost:8080/api/orders');
+  renderResponse('gw-no-token-res', status, data);
+}
+
+async function gwOrders() {
+  if (!gwToken) { document.getElementById('gw-res').textContent = '⚠ Bitte erst einloggen!'; return; }
+  const { status, data } = await apiFetch('http://localhost:8080/api/orders', {
+    headers: { 'Authorization': 'Bearer ' + gwToken }
+  });
+  renderResponse('gw-res', status, data);
+}
+
+async function gwInventory() {
+  if (!gwToken) { document.getElementById('gw-res').textContent = '⚠ Bitte erst einloggen!'; return; }
+  const { status, data } = await apiFetch('http://localhost:8080/api/inventory', {
+    headers: { 'Authorization': 'Bearer ' + gwToken }
+  });
+  renderResponse('gw-res', status, data);
+}
+
+// ── ANSATZ 3: IDENTITY PROVIDER ─────────────────────────────────────
+async function idpLogin(username) {
+  const body = new URLSearchParams({
+    client_id: 'zero-trust-app', username, password: 'password', grant_type: 'password'
+  });
+  const { status, data } = await apiFetch(
+    'http://localhost:8080/realms/zero-trust/protocol/openid-connect/token',
+    { method: 'POST', body }
+  );
+  if (data.access_token) {
+    idpToken = data.access_token;
+    document.getElementById('idp-token-display').textContent = idpToken;
+    document.getElementById('idp-login-res').innerHTML =
+      `<div class="http-status s200">HTTP 200</div><span class="status-ok">Token erhalten (${username}) ✓ RSA-signiert von Keycloak</span>`;
+  } else {
+    renderResponse('idp-login-res', status, data);
+  }
+}
+
+async function idpOrders() {
+  if (!idpToken) { document.getElementById('idp-res').textContent = '⚠ Bitte erst einloggen!'; return; }
+  const { status, data } = await apiFetch('http://localhost:8082/api/orders', {
+    headers: { 'Authorization': 'Bearer ' + idpToken }
+  });
+  renderResponse('idp-res', status, data);
+}
+
+async function idpInventory() {
+  if (!idpToken) { document.getElementById('idp-res').textContent = '⚠ Bitte erst einloggen!'; return; }
+  const { status, data } = await apiFetch('http://localhost:8083/api/inventory', {
+    headers: { 'Authorization': 'Bearer ' + idpToken }
+  });
+  renderResponse('idp-res', status, data);
+}
+
+// ── ANSATZ 4: ZTNA ──────────────────────────────────────────────────
+async function ztnaTest(extraHeaders) {
+  const { status, data } = await apiFetch('http://localhost:8082/api/orders', {
+    headers: extraHeaders
+  });
+  const score = data.riskScore ?? (status === 403 ? 90 : 0);
+  const fill = document.getElementById('risk-fill');
+  fill.style.width = Math.min(score, 100) + '%';
+  fill.style.background = score >= 70 ? '#dc2626' : score >= 40 ? '#d97706' : '#16a34a';
+  renderResponse('ztna-res', status, data);
+}
+</script>
+</body>
+</html>

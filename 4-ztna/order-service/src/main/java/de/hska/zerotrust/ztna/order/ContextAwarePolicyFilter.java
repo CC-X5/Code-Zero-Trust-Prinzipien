@@ -91,7 +91,7 @@ public class ContextAwarePolicyFilter extends OncePerRequestFilter {
 
         // Risk Score als Header für nachgelagerte Services
         request.setAttribute("X-Risk-Score", riskScore);
-        request.setAttribute("X-Trust-Level", decision.name());
+        request.setAttribute("X-Policy-Decision", decision.name());
         
         filterChain.doFilter(request, response);
     }
@@ -146,7 +146,7 @@ public class ContextAwarePolicyFilter extends OncePerRequestFilter {
         // Network-Faktoren
         if (!network.isTrustedNetwork())  score += 20;  // Externes Netzwerk
         if (network.isVpn())              score += 5;   // VPN = leicht erhöht
-        if (BLOCKED_COUNTRIES.contains(network.geoCountry())) score += 40;
+        if (network.geoCountry() != null && BLOCKED_COUNTRIES.contains(network.geoCountry())) score += 40;
 
         // Temporal-Faktoren
         if (!temporal.isBusinessHours())  score += 10;  // Außerhalb Geschäftszeiten
@@ -161,7 +161,7 @@ public class ContextAwarePolicyFilter extends OncePerRequestFilter {
                                            NetworkContext network,
                                            TemporalContext temporal) {
         // Hartes Deny: Blockierte Regionen
-        if (BLOCKED_COUNTRIES.contains(network.geoCountry())) {
+        if (network.geoCountry() != null && BLOCKED_COUNTRIES.contains(network.geoCountry())) {
             return PolicyDecision.DENY;
         }
 

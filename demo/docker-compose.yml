@@ -1,0 +1,6 @@
+services:
+  demo:
+    image: nginx:alpine
+    ports: ["3000:80"]
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro

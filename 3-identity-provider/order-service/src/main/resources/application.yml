@@ -7,5 +7,4 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://keycloak:8080/realms/zero-trust
           jwk-set-uri: http://keycloak:8080/realms/zero-trust/protocol/openid-connect/certs
